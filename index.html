@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Registro de Carga</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #111210;
+    --surface: #1c1d1a;
+    --surface2: #242521;
+    --border: #2e2f2b;
+    --text: #dedad2;
+    --muted: #5e5e58;
+    --accent: #b8c87a;
+    --accent-dim: #6b7540;
+    --red: #c87a7a;
+    --yellow: #c8b07a;
+    --radius: 8px;
+    --mono: 'IBM Plex Mono', monospace;
+    --serif: 'Playfair Display', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 24px 16px 80px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  header { margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+  header h1 { font-family: var(--serif); font-size: 26px; font-weight: 400; color: var(--accent); letter-spacing: -0.3px; }
+  header p { color: var(--muted); font-size: 11px; margin-top: 5px; line-height: 1.7; }
+
+  .day-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 1px solid var(--accent-dim);
+    border-radius: 12px;
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 8px;
+  }
+
+  .tabs { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px; margin-bottom: 24px; }
+  .tab { flex: 1; padding: 10px 6px; background: transparent; border: none; color: var(--muted); font-family: var(--mono); font-size: 10px; cursor: pointer; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.8px; transition: all 0.2s; }
+  .tab.active { background: var(--border); color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .step-indicator { display: flex; align-items: center; gap: 5px; margin-bottom: 20px; }
+  .sdot { height: 5px; border-radius: 3px; background: var(--border); transition: all 0.25s; width: 5px; }
+  .sdot.active { background: var(--accent); width: 20px; }
+  .sdot.done { background: var(--accent-dim); }
+  .slabel { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-left: 6px; }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  .block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .block-title { font-family: var(--serif); font-size: 15px; font-weight: 400; color: var(--accent); font-style: italic; margin-bottom: 16px; }
+  .block-title small { font-family: var(--mono); font-style: normal; font-size: 10px; color: var(--muted); margin-left: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 9px; }
+  .hint { font-size: 10px; color: var(--accent-dim); margin-top: 5px; font-style: italic; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  .stepper { display: flex; align-items: center; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .stepper button { width: 44px; height: 44px; background: transparent; border: none; color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--mono); transition: background 0.15s; }
+  .stepper button:active { background: var(--border); }
+  .stepper .sv { flex: 1; text-align: center; font-family: var(--serif); font-size: 20px; color: var(--accent); line-height: 44px; }
+
+  /* Time picker */
+  .time-pick { display: flex; align-items: center; gap: 8px; }
+  .time-part { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .time-part button { width: 36px; height: 28px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 14px; cursor: pointer; border-radius: 4px; font-family: var(--mono); }
+  .time-part button:active { background: var(--border); }
+  .time-part .tv { font-family: var(--serif); font-size: 22px; color: var(--accent); min-width: 36px; text-align: center; }
+  .time-sep { font-family: var(--serif); font-size: 22px; color: var(--muted); }
+
+  input[type=range] { -webkit-appearance: none; width: 100%; height: 3px; background: var(--border); border-radius: 2px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--accent); }
+  .slider-labels { display: flex; justify-content: space-between; margin-top: 5px; font-size: 10px; color: var(--muted); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 8px 13px; border: 1px solid var(--border); border-radius: 20px; font-size: 11px; color: var(--muted); cursor: pointer; transition: all 0.15s; user-select: none; }
+  .chip:active { opacity: 0.7; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(184,200,122,0.08); }
+  .chip.on-post { border-color: var(--yellow); color: var(--yellow); background: rgba(200,176,122,0.08); }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  .tl { font-size: 12px; color: var(--text); }
+  .tog { width: 44px; height: 26px; background: var(--border); border-radius: 13px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+  .tog.on { background: var(--accent-dim); }
+  .tog::after { content: ''; position: absolute; width: 20px; height: 20px; background: var(--muted); border-radius: 50%; top: 3px; left: 3px; transition: all 0.2s; }
+  .tog.on::after { left: 21px; background: var(--accent); }
+
+  .score-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px; }
+  .score-big { font-family: var(--serif); font-size: 52px; color: var(--accent); line-height: 1; min-width: 76px; }
+  .score-info .verdict { font-size: 12px; color: var(--accent); margin-bottom: 3px; }
+  .score-info .sub { font-size: 10px; color: var(--muted); line-height: 1.8; }
+
+  .btn { width: 100%; padding: 16px; background: var(--accent); color: var(--bg); border: none; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; font-weight: 500; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: opacity 0.2s; margin-top: 6px; }
+  .btn:active { opacity: 0.8; }
+  .btn-ghost { width: 100%; padding: 13px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--mono); font-size: 11px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 12px; border-radius: var(--radius); resize: none; height: 72px; outline: none; line-height: 1.6; }
+  textarea:focus { border-color: var(--accent-dim); }
+  textarea::placeholder { color: var(--muted); }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 50px 0; font-size: 12px; line-height: 2.4; }
+
+  .entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; position: relative; }
+  .entry-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .entry-date { font-size: 11px; color: var(--accent); margin-bottom: 2px; }
+  .entry-score { font-family: var(--serif); font-size: 34px; line-height: 1; }
+  .entry-ctx { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .eci { font-size: 11px; color: var(--muted); }
+  .eci span { color: var(--text); }
+  .entry-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .entry-block { background: var(--surface2); border-radius: 6px; padding: 10px; }
+  .ebt { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .ebs { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .ebs span { color: var(--text); }
+  .entry-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .ec { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); }
+  .ec-a { border-color: var(--accent-dim); color: var(--accent-dim); }
+  .ec-y { border-color: #7a6a3a; color: var(--yellow); }
+  .entry-note { margin-top: 10px; font-size: 11px; color: var(--muted); font-style: italic; line-height: 1.6; border-top: 1px solid var(--border); padding-top: 10px; }
+  .del-btn { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 2px 8px; }
+  .del-btn:active { color: var(--red); }
+
+  .pattern-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .pattern-card h3 { font-family: var(--serif); font-weight: 400; font-size: 15px; color: var(--accent); margin-bottom: 12px; font-style: italic; }
+  .prow { display: flex; justify-content: space-between; font-size: 11px; padding: 7px 0; border-bottom: 1px solid var(--border); color: var(--muted); gap: 12px; }
+  .prow:last-child { border-bottom: none; }
+  .pval { color: var(--text); text-align: right; flex-shrink: 0; }
+  .cg { color: var(--accent) !important; }
+  .cy { color: var(--yellow) !important; }
+  .cr { color: var(--red) !important; }
+
+  .interday-arrow { text-align: center; color: var(--muted); font-size: 18px; padding: 4px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Registro de Carga</h1>
+  <p id="header-sub">Cargando...</p>
+  <div class="day-badge" id="day-badge"></div>
+  <div id="draft-badge" style="display:none;margin-top:8px;font-size:10px;color:var(--yellow);font-family:var(--mono);letter-spacing:0.5px">● borrador guardado — continúa donde lo dejaste</div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('registro')">Registrar</button>
+  <button class="tab" onclick="showTab('historial')">Historial</button>
+  <button class="tab" onclick="showTab('patrones')">Patrones</button>
+</div>
+
+<!-- ========== REGISTRO ========== -->
+<div id="tab-registro" class="panel active">
+  <div class="step-indicator" id="step-ind"></div>
+
+  <!-- STEP 0: Contexto del día -->
+  <div class="step active" id="step-0">
+    <div class="block">
+      <div class="block-title">Contexto del día <small>antes de salir</small></div>
+
+      <div class="two-col">
+        <div class="field">
+          <label>Café (tazas)</label>
+          <div class="stepper">
+            <button onclick="sv('cafe',-1)">−</button>
+            <div class="sv" id="v-cafe">0</div>
+            <button onclick="sv('cafe',1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Sueño (horas)</label>
+          <div class="stepper">
+            <button onclick="sv('sueno',-0.5)">−</button>
+            <div class="sv" id="v-sueno">7</div>
+            <button onclick="sv('sueno',0.5)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>¿Despertó en la madrugada?</label>
+        <div class="toggle-row">
+          <span class="tl">Sí, me desperté</span>
+          <div class="tog" id="tog-madrug" onclick="togMadrug()"></div>
+        </div>
+        <div id="madrug-fields" style="display:none; margin-top:12px">
+          <label>Minutos para volver a dormir</label>
+          <div class="stepper">
+            <button onclick="sv('madrug_min',-5)">−</button>
+            <div class="sv" id="v-madrug_min">15</div>
+            <button onclick="sv('madrug_min',5)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Energía inicial — <span id="v-ei1">6</span>/10</label>
+        <input type="range" min="1" max="10" value="6" oninput="sl('ei1',this.value)">
+        <div class="slider-labels"><span>Sin recursos</span><span>Pleno</span></div>
+      </div>
+    </div>
+    <button class="btn" id="btn-step0" onclick="nextFromStep(0)">Siguiente</button>
+  </div>
+
+  <!-- STEP 1: Manejo ida B1 -->
+  <div class="step" id="step-1">
+    <div class="block">
+      <div class="block-title">Trayecto → B1 <small>minutos de manejo</small></div>
+      <div class="field">
+        <label>Duración del trayecto</label>
+        <div class="stepper">
+          <button onclick="sv('man_ida1',-5)">−</button>
+          <div class="sv" id="v-man_ida1">0</div>
+          <button onclick="sv('man_ida1',5)">+</button>
+        </div>
+        <div class="hint">En incrementos de 5 min</div>
+      </div>
+    </div>
+    <button class="btn" onclick="goStep(2)">Siguiente → Bloque 1</button>
+    <button class="btn-ghost" onclick="goStep(0)">← Atrás</button>
+  </div>
+
+  <!-- STEP 2: Bloque 1 -->
+  <div class="step" id="step-2">
+    <div class="block">
+      <div class="block-title">Bloque 1 <small id="b1-label">mañana</small></div>
+
+      <div class="field">
+        <label>Sesiones</label>
+        <div class="stepper">
+          <button onclick="sv('ses1',-1)">−</button>
+          <div class="sv" id="v-ses1">0</div>
+          <button onclick="sv('ses1',1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tipo de casos</label>
+        <div class="chips" id="tipos1">
+          <div class="chip" data-v="ansiedad" onclick="togChip(this,'tipos1')">Ansiedad</div>
+          <div class="chip" data-v="pareja" onclick="togChip(this,'tipos1')">Pareja (IBCT)</div>
+          <div class="chip" data-v="adolescentes" onclick="togChip(this,'tipos1')">Adolescentes</div>
+          <div class="chip" data-v="crisis" onclick="togChip(this,'tipos1')">Crisis / alta carga</div>
+          <div class="chip" data-v="intake" onclick="togChip(this,'tipos1')">Intake nuevo</div>
+          <div class="chip" data-v="rutina" onclick="togChip(this,'tipos1')">Sesiones rutina</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Energía al terminar B1 — <span id="v-ef1">5</span>/10</label>
+        <input type="range" min="1" max="10" value="5" oninput="sl('ef1',this.value)">
+        <div class="slider-labels"><span>Vacío</span><span>Bien</span></div>
+      </div>
+    </div>
+    <button class="btn" id="btn-step2" onclick="nextFromStep(2)">Siguiente</button>
+    <button class="btn-ghost" onclick="goStep(1)">← Atrás</button>
+  </div>
+
+  <!-- STEP 3: Trayecto entre bloques (solo L-V) -->
+  <div class="step" id="step-3">
+    <div class="block">
+      <div class="block-title">Trayecto → Casa <small>post B1</small></div>
+      <div class="field">
+        <label>Duración del trayecto</label>
+        <div class="stepper">
+          <button onclick="sv('man_entre',-5)">−</button>
+          <div class="sv" id="v-man_entre">0</div>
+          <button onclick="sv('man_entre',5)">+</button>
+        </div>
+        <div class="hint">En incrementos de 5 min</div>
+      </div>
+    </div>
+    <button class="btn" onclick="goStep(4)">Siguiente → Siesta</button>
+    <button class="btn-ghost" onclick="goStep(2)">← Atrás</button>
+  </div>
+
+  <!-- STEP 4: Siesta (solo L-V) -->
+  <div class="step" id="step-4">
+    <div class="block">
+      <div class="block-title">Siesta <small>entre bloques</small></div>
+      <div class="field">
+        <div class="toggle-row">
+          <span class="tl">¿Hubo siesta?</span>
+          <div class="tog" id="tog-siesta" onclick="togSiesta()"></div>
+        </div>
+      </div>
+      <div id="siesta-fields" style="display:none">
+        <div class="field">
+          <label>Duración (minutos)</label>
+          <div class="stepper">
+            <button onclick="sv('siesta_min',-5)">−</button>
+            <div class="sv" id="v-siesta_min">20</div>
+            <button onclick="sv('siesta_min',5)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Energía al despertar — <span id="v-ei2">6</span>/10</label>
+          <input type="range" min="1" max="10" value="6" oninput="sl('ei2',this.value)">
+          <div class="slider-labels"><span>Sin cambio</span><span>Recuperado</span></div>
+          <div class="hint">Energía inicial del B2</div>
+        </div>
+      </div>
+      <div id="no-siesta-fields">
+        <div class="field" style="margin-top:4px">
+          <label>Energía al iniciar B2 — <span id="v-ei2b">5</span>/10</label>
+          <input type="range" min="1" max="10" value="5" oninput="sl('ei2b',this.value)">
+          <div class="slider-labels"><span>Sin recursos</span><span>Bien</span></div>
+        </div>
+      </div>
+    </div>
+    <button class="btn" onclick="goStep(5)">Siguiente → Trayecto B2</button>
+    <button class="btn-ghost" onclick="goStep(3)">← Atrás</button>
+  </div>
+
+  <!-- STEP 5: Trayecto ida B2 (solo L-V) -->
+  <div class="step" id="step-5">
+    <div class="block">
+      <div class="block-title">Trayecto → B2 <small>de casa a consulta</small></div>
+      <div class="field">
+        <label>Duración del trayecto</label>
+        <div class="stepper">
+          <button onclick="sv('man_ida2',-5)">−</button>
+          <div class="sv" id="v-man_ida2">0</div>
+          <button onclick="sv('man_ida2',5)">+</button>
+        </div>
+        <div class="hint">En incrementos de 5 min</div>
+      </div>
+    </div>
+    <button class="btn" onclick="goStep(6)">Siguiente → Bloque 2</button>
+    <button class="btn-ghost" onclick="goStep(4)">← Atrás</button>
+  </div>
+
+  <!-- STEP 6: Bloque 2 (solo L-V) -->
+  <div class="step" id="step-6">
+    <div class="block">
+      <div class="block-title">Bloque 2 <small>tarde</small></div>
+
+      <div class="field">
+        <label>Sesiones</label>
+        <div class="stepper">
+          <button onclick="sv('ses2',-1)">−</button>
+          <div class="sv" id="v-ses2">0</div>
+          <button onclick="sv('ses2',1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tipo de casos</label>
+        <div class="chips" id="tipos2">
+          <div class="chip" data-v="ansiedad" onclick="togChip(this,'tipos2')">Ansiedad</div>
+          <div class="chip" data-v="pareja" onclick="togChip(this,'tipos2')">Pareja (IBCT)</div>
+          <div class="chip" data-v="adolescentes" onclick="togChip(this,'tipos2')">Adolescentes</div>
+          <div class="chip" data-v="crisis" onclick="togChip(this,'tipos2')">Crisis / alta carga</div>
+          <div class="chip" data-v="intake" onclick="togChip(this,'tipos2')">Intake nuevo</div>
+          <div class="chip" data-v="rutina" onclick="togChip(this,'tipos2')">Sesiones rutina</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Energía al terminar B2 — <span id="v-ef2">5</span>/10</label>
+        <input type="range" min="1" max="10" value="5" oninput="sl('ef2',this.value)">
+        <div class="slider-labels"><span>Vacío</span><span>Bien</span></div>
+      </div>
+    </div>
+    <button class="btn" onclick="goStep(7)">Siguiente → Cierre</button>
+    <button class="btn-ghost" onclick="goStep(5)">← Atrás</button>
+  </div>
+
+  <!-- STEP 7: Cierre del día -->
+  <div class="step" id="step-7">
+    <div class="block">
+      <div class="block-title">Cierre del día</div>
+
+      <div class="field">
+        <label>Hora de cena</label>
+        <div class="time-pick">
+          <div class="time-part">
+            <button onclick="adjTime('cena_h',1)">▲</button>
+            <div class="tv" id="v-cena_h">21</div>
+            <button onclick="adjTime('cena_h',-1)">▼</button>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-part">
+            <button onclick="adjTime('cena_m',15)">▲</button>
+            <div class="tv" id="v-cena_m">00</div>
+            <button onclick="adjTime('cena_m',-15)">▼</button>
+          </div>
+        </div>
+        <div class="hint" id="cena-intervalo"></div>
+      </div>
+
+      <div class="field">
+        <label>Pesadez post-cena — <span id="v-pesadez">3</span>/10</label>
+        <input type="range" min="1" max="10" value="3" oninput="sl('pesadez',this.value)">
+        <div class="slider-labels"><span>Ligero</span><span>Muy pesado</span></div>
+      </div>
+
+      <div class="field">
+        <label>¿Qué hice al terminar el día?</label>
+        <div class="chips" id="post-chips">
+          <div class="chip" data-v="scroll" onclick="togPost(this)">Scroll / teléfono</div>
+          <div class="chip" data-v="ejercicio" onclick="togPost(this)">Ejercicio</div>
+          <div class="chip" data-v="música" onclick="togPost(this)">Música / cantar</div>
+          <div class="chip" data-v="social" onclick="togPost(this)">Tiempo social</div>
+          <div class="chip" data-v="proyecto" onclick="togPost(this)">Proyecto online</div>
+          <div class="chip" data-v="descanso" onclick="togPost(this)">Descanso real</div>
+          <div class="chip" data-v="comida" onclick="togPost(this)">Comer bien</div>
+          <div class="chip" data-v="nada" onclick="togPost(this)">No hice nada</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Energía final del día — <span id="v-ef_dia">5</span>/10</label>
+        <input type="range" min="1" max="10" value="5" oninput="sl('ef_dia',this.value)">
+        <div class="slider-labels"><span>Vacío</span><span>Bien</span></div>
+      </div>
+
+      <div class="field">
+        <label>Nota (opcional)</label>
+        <textarea id="nota" placeholder="Algo distinto hoy, algo que notaste…"></textarea>
+      </div>
+    </div>
+
+    <div class="score-bar">
+      <div class="score-big" id="live-score">—</div>
+      <div class="score-info">
+        <div class="verdict" id="live-verdict">—</div>
+        <div class="sub" id="live-sub"></div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="guardar()">Guardar día</button>
+    <button class="btn-ghost" id="btn-back-7" onclick="backFromCierre()">← Atrás</button>
+  </div>
+
+</div>
+
+<!-- ========== HISTORIAL ========== -->
+<div id="tab-historial" class="panel">
+  <div id="hist-cont"></div>
+</div>
+
+<!-- ========== PATRONES ========== -->
+<div id="tab-patrones" class="panel">
+  <div id="pat-cont"></div>
+</div>
+
+<script>
+  // ── Day detection ──────────────────────────────────────────
+  const now = new Date();
+  const DOW = now.getDay(); // 0=Sun,1=Mon,...,6=Sat
+  const WAKE = DOW === 0 || DOW === 6 ? '7:25' : '6:25';
+  const WAKE_H = DOW === 0 || DOW === 6 ? 7 : 6;
+  const WAKE_M = 25;
+
+  const DAY_MODE = DOW === 0 ? 'domingo' : DOW === 6 ? 'sabado' : 'semana';
+  const DAY_LABELS = { semana: 'Lunes — Viernes', sabado: 'Sábado', domingo: 'Domingo' };
+  const DAY_DESC = {
+    semana: 'Flujo completo · despertar 6:25',
+    sabado: 'Solo bloque 1 · despertar 7:30',
+    domingo: 'Sin consulta · despertar 7:30'
+  };
+
+  document.getElementById('day-badge').textContent = DAY_LABELS[DAY_MODE];
+  document.getElementById('header-sub').textContent = DAY_DESC[DAY_MODE];
+
+  // Steps per mode
+  const STEP_FLOWS = {
+    semana:  [0,1,2,3,4,5,6,7],
+    sabado:  [0,1,2,7],
+    domingo: [0,7]
+  };
+  const STEP_NAMES = {
+    0: 'Contexto', 1: 'Trayecto B1', 2: 'Bloque 1',
+    3: 'Trayecto casa', 4: 'Siesta', 5: 'Trayecto B2',
+    6: 'Bloque 2', 7: 'Cierre'
+  };
+
+  let flow = STEP_FLOWS[DAY_MODE];
+  let flowIdx = 0;
+
+  function currentStepId() { return flow[flowIdx]; }
+
+  function goStep(stepId) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + stepId).classList.add('active');
+    flowIdx = flow.indexOf(stepId);
+    renderStepInd();
+    if (stepId === 7) calcScore();
+    window.scrollTo(0, 0);
+    autosave();
+  }
+
+  function nextFromStep(stepId) {
+    const idx = flow.indexOf(stepId);
+    if (idx < flow.length - 1) goStep(flow[idx + 1]);
+  }
+
+  function backFromCierre() {
+    const idx = flow.indexOf(7);
+    if (idx > 0) goStep(flow[idx - 1]);
+  }
+
+  function renderStepInd() {
+    const el = document.getElementById('step-ind');
+    const cur = flow.indexOf(currentStepId()) >= 0 ? flow.indexOf(currentStepId()) : flowIdx;
+    el.innerHTML = flow.map((s, i) => {
+      const cls = i === cur ? 'sdot active' : i < cur ? 'sdot done' : 'sdot';
+      return `<div class="${cls}"></div>`;
+    }).join('') + `<span class="slabel">${STEP_NAMES[flow[flowIdx]]}</span>`;
+  }
+
+  // Adjust next button on step 0 and step 2 for sábado/domingo
+  document.getElementById('btn-step0').textContent =
+    DAY_MODE === 'domingo' ? 'Siguiente → Cierre' : 'Siguiente → Trayecto B1';
+
+  if (DAY_MODE === 'sabado') {
+    document.getElementById('b1-label').textContent = 'único bloque';
+    document.getElementById('btn-step2').textContent = 'Siguiente → Cierre';
+  }
+
+  // ── State ──────────────────────────────────────────────────
+  const D = {
+    cafe: 0, sueno: 7, ei1: 6,
+    madrug: false, madrug_min: 15,
+    man_ida1: 0,
+    ses1: 0, tipos1: [], ef1: 5,
+    man_entre: 0,
+    siesta: false, siesta_min: 20, ei2: 6, ei2b: 5,
+    man_ida2: 0,
+    ses2: 0, tipos2: [], ef2: 5,
+    cena_h: 21, cena_m: 0,
+    pesadez: 3, post: [], ef_dia: 5
+  };
+
+  const LIMITS = {
+    cafe:[0,10], sueno:[0,12],
+    madrug_min:[5,120],
+    man_ida1:[0,180], man_entre:[0,180], man_ida2:[0,180],
+    ses1:[0,10], ses2:[0,10],
+    siesta_min:[5,120]
+  };
+
+  // ── Autosave draft ────────────────────────────────────────
+  const DRAFT_KEY = 'carga-draft-v3';
+
+  function autosave() {
+    const draft = { D: JSON.parse(JSON.stringify(D)), flowIdx, nota: document.getElementById('nota') ? document.getElementById('nota').value : '' };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    showDraftBadge();
+  }
+
+  function clearDraft() {
+    localStorage.removeItem(DRAFT_KEY);
+    const badge = document.getElementById('draft-badge');
+    if (badge) badge.style.display = 'none';
+  }
+
+  function showDraftBadge() {
+    let badge = document.getElementById('draft-badge');
+    if (!badge) return;
+    badge.style.display = 'inline-block';
+  }
+
+  function restoreDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const draft = JSON.parse(raw);
+      Object.assign(D, draft.D);
+      flowIdx = draft.flowIdx || 0;
+
+      // Restore stepper displays
+      ['cafe','sueno','madrug_min','man_ida1','ses1','man_entre','siesta_min','man_ida2','ses2'].forEach(k => {
+        const el = document.getElementById('v-' + k);
+        if (el) el.textContent = D[k];
+      });
+      ['ei1','ef1','ei2','ei2b','ef2','ef_dia','pesadez'].forEach(k => {
+        const el = document.getElementById('v-' + k);
+        if (el) el.textContent = D[k];
+      });
+      document.getElementById('v-cena_h').textContent = String(D.cena_h).padStart(2,'0');
+      document.getElementById('v-cena_m').textContent = String(D.cena_m).padStart(2,'0');
+
+      // Restore sliders
+      document.querySelectorAll('input[type=range]').forEach(r => {
+        const m = r.getAttribute('oninput').match(/'([^']+)'/);
+        if (!m) return;
+        if (D[m[1]] !== undefined) r.value = D[m[1]];
+      });
+
+      // Restore chips
+      document.querySelectorAll('#tipos1 .chip').forEach(c => {
+        c.classList.toggle('on', D.tipos1.includes(c.dataset.v));
+      });
+      document.querySelectorAll('#tipos2 .chip').forEach(c => {
+        c.classList.toggle('on', D.tipos2.includes(c.dataset.v));
+      });
+      document.querySelectorAll('#post-chips .chip').forEach(c => {
+        c.classList.toggle('on-post', D.post.includes(c.dataset.v));
+      });
+
+      // Restore toggles
+      document.getElementById('tog-madrug').classList.toggle('on', D.madrug);
+      document.getElementById('madrug-fields').style.display = D.madrug ? 'block' : 'none';
+      document.getElementById('tog-siesta').classList.toggle('on', D.siesta);
+      document.getElementById('siesta-fields').style.display = D.siesta ? 'block' : 'none';
+      document.getElementById('no-siesta-fields').style.display = D.siesta ? 'none' : 'block';
+
+      // Restore nota
+      if (draft.nota && document.getElementById('nota')) {
+        document.getElementById('nota').value = draft.nota;
+      }
+
+      // Go to saved step
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      document.getElementById('step-' + flow[flowIdx]).classList.add('active');
+      renderStepInd();
+      updateCenaIntervalo();
+      if (flow[flowIdx] === 7) calcScore();
+      showDraftBadge();
+      return true;
+    } catch(e) { return false; }
+  }
+
+  function sv(k, delta) {
+    const [mn, mx] = LIMITS[k] || [0, 999];
+    D[k] = Math.max(mn, Math.min(mx, +(D[k] + delta).toFixed(1)));
+    document.getElementById('v-' + k).textContent = D[k];
+    if (currentStepId() === 7) calcScore();
+    autosave();
+  }
+
+  function sl(k, v) {
+    D[k] = +v;
+    document.getElementById('v-' + k).textContent = v;
+    if (currentStepId() === 7) calcScore();
+    if (k === 'pesadez' || k === 'ef_dia') updateCenaIntervalo();
+    autosave();
+  }
+
+  function adjTime(k, delta) {
+    if (k === 'cena_h') {
+      D.cena_h = (D.cena_h + delta + 24) % 24;
+      document.getElementById('v-cena_h').textContent = String(D.cena_h).padStart(2,'0');
+    } else {
+      D.cena_m = (D.cena_m + delta + 60) % 60;
+      document.getElementById('v-cena_m').textContent = String(D.cena_m).padStart(2,'0');
+    }
+    updateCenaIntervalo();
+    autosave();
+  }
+
+  function updateCenaIntervalo() {
+    const cenaMins = D.cena_h * 60 + D.cena_m;
+    const wakeMins = (WAKE_H + 24) * 60 + WAKE_M; // next day
+    const diff = (wakeMins - cenaMins + 1440) % 1440;
+    const h = Math.floor(diff / 60);
+    const m = diff % 60;
+    const label = m > 0 ? `${h}h ${m}min` : `${h}h`;
+    document.getElementById('cena-intervalo').textContent =
+      `${label} hasta el despertar (${WAKE})`;
+  }
+
+  function togMadrug() {
+    D.madrug = !D.madrug;
+    document.getElementById('tog-madrug').classList.toggle('on', D.madrug);
+    document.getElementById('madrug-fields').style.display = D.madrug ? 'block' : 'none';
+    autosave();
+  }
+
+  function togSiesta() {
+    D.siesta = !D.siesta;
+    document.getElementById('tog-siesta').classList.toggle('on', D.siesta);
+    document.getElementById('siesta-fields').style.display = D.siesta ? 'block' : 'none';
+    document.getElementById('no-siesta-fields').style.display = D.siesta ? 'none' : 'block';
+    autosave();
+  }
+
+  function togChip(el, gridId) {
+    const key = gridId === 'tipos1' ? 'tipos1' : 'tipos2';
+    const v = el.dataset.v;
+    el.classList.toggle('on');
+    if (D[key].includes(v)) D[key] = D[key].filter(x => x !== v);
+    else D[key].push(v);
+    autosave();
+  }
+
+  function togPost(el) {
+    const v = el.dataset.v;
+    el.classList.toggle('on-post');
+    if (D.post.includes(v)) D.post = D.post.filter(x => x !== v);
+    else D.post.push(v);
+    autosave();
+  }
+
+  // ── Score ──────────────────────────────────────────────────
+  function calcScore() {
+    const sesTotal = D.ses1 + D.ses2;
+    const manTotalMin = D.man_ida1 + D.man_entre + D.man_ida2;
+    const sesScore = Math.min(sesTotal * 9, 45);
+    const manScore = Math.min((manTotalMin / 60) * 10, 20);
+    const hard = ['pareja', 'crisis', 'adolescentes'];
+    const hardCount = [...D.tipos1, ...D.tipos2].filter(t => hard.includes(t)).length;
+    const tipoBonus = Math.min(hardCount * 4, 12);
+
+    // Desgaste calculado
+    const desB1 = D.ei1 - D.ef1;
+    const ei2real = D.siesta ? D.ei2 : D.ei2b;
+    const desB2 = DAY_MODE !== 'domingo' ? (ei2real - D.ef2) : 0;
+    const desScore = Math.min(Math.max((desB1 + desB2) * 2.5, 0), 20);
+
+    const lowSueno = D.sueno < 6 ? (6 - D.sueno) * 3 : 0;
+    const madrug = D.madrug ? Math.min(D.madrug_min / 5, 6) : 0;
+
+    const score = Math.round(Math.min(sesScore + manScore + tipoBonus + desScore + lowSueno + madrug, 100));
+
+    const v = getVerdict(score);
+    const el = document.getElementById('live-score');
+    el.textContent = score;
+    el.className = 'score-big ' + v.cls;
+    const vEl = document.getElementById('live-verdict');
+    vEl.textContent = v.label;
+    vEl.className = 'verdict ' + v.cls;
+
+    const manH = (manTotalMin / 60).toFixed(1);
+    let subParts = [];
+    if (sesTotal > 0) subParts.push(`${sesTotal} ses`);
+    if (manTotalMin > 0) subParts.push(`${manTotalMin}min manejo`);
+    subParts.push(`sueño ${D.sueno}h`);
+    if (desB1 !== 0) subParts.push(`des.B1 ${desB1>0?'-':'+'}.${Math.abs(desB1)}`);
+    document.getElementById('live-sub').textContent = subParts.join(' · ');
+    return score;
+  }
+
+  function getVerdict(s) {
+    if (s <= 25) return { label: 'Carga baja', cls: 'cg' };
+    if (s <= 50) return { label: 'Carga moderada — monitorear', cls: 'cy' };
+    if (s <= 75) return { label: 'Carga alta — descanso necesario', cls: 'cr' };
+    return { label: 'Carga máxima — no negociable', cls: 'cr' };
+  }
+
+  // ── Save ───────────────────────────────────────────────────
+  function guardar() {
+    const score = calcScore();
+    const ei2real = D.siesta ? D.ei2 : D.ei2b;
+    const desB1 = D.ei1 - D.ef1;
+    const desB2 = DAY_MODE !== 'domingo' ? (ei2real - D.ef2) : null;
+    const cenaMins = D.cena_h * 60 + D.cena_m;
+    const wakeMins = (WAKE_H + 24) * 60 + WAKE_M;
+    const intervalo = (wakeMins - cenaMins + 1440) % 1440;
+
+    const e = {
+      id: Date.now(),
+      dow: DOW,
+      mode: DAY_MODE,
+      fecha: now.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }),
+      score,
+      cafe: D.cafe, sueno: D.sueno,
+      madrug: D.madrug, madrug_min: D.madrug ? D.madrug_min : 0,
+      ei1: D.ei1,
+      man_ida1: D.man_ida1,
+      ses1: D.ses1, tipos1: [...D.tipos1], ef1: D.ef1,
+      desB1,
+      man_entre: D.man_entre,
+      siesta: D.siesta, siesta_min: D.siesta ? D.siesta_min : 0,
+      ei2: ei2real,
+      man_ida2: D.man_ida2,
+      ses2: D.ses2, tipos2: [...D.tipos2], ef2: D.ef2,
+      desB2,
+      cena_h: D.cena_h, cena_m: D.cena_m,
+      cena_intervalo: intervalo,
+      pesadez: D.pesadez,
+      post: [...D.post], ef_dia: D.ef_dia,
+      nota: document.getElementById('nota').value.trim()
+    };
+
+    const entries = getEntries();
+    entries.unshift(e);
+    localStorage.setItem('carga-v3', JSON.stringify(entries));
+    clearDraft();
+    resetForm();
+    showTab('historial');
+  }
+
+  function getEntries() {
+    try { return JSON.parse(localStorage.getItem('carga-v3')) || []; } catch { return []; }
+  }
+
+  // ── Reset ──────────────────────────────────────────────────
+  function resetForm() {
+    Object.assign(D, {
+      cafe:0, sueno:7, ei1:6,
+      madrug:false, madrug_min:15,
+      man_ida1:0, ses1:0, tipos1:[], ef1:5,
+      man_entre:0,
+      siesta:false, siesta_min:20, ei2:6, ei2b:5,
+      man_ida2:0, ses2:0, tipos2:[], ef2:5,
+      cena_h:21, cena_m:0, pesadez:3, post:[], ef_dia:5
+    });
+    ['cafe','sueno','madrug_min','man_ida1','ses1','man_entre','siesta_min','man_ida2','ses2'].forEach(k => {
+      const el = document.getElementById('v-' + k);
+      if (el) el.textContent = D[k];
+    });
+    ['ei1','ef1','ei2','ei2b','ef2','ef_dia','pesadez'].forEach(k => {
+      const el = document.getElementById('v-' + k);
+      if (el) el.textContent = D[k];
+    });
+    document.getElementById('v-cena_h').textContent = '21';
+    document.getElementById('v-cena_m').textContent = '00';
+    document.getElementById('cena-intervalo').textContent = '';
+    document.querySelectorAll('input[type=range]').forEach(r => {
+      const m = r.getAttribute('oninput').match(/'([^']+)'/);
+      if (!m) return;
+      const defs = {ei1:6, ef1:5, ei2:6, ei2b:5, ef2:5, pesadez:3, ef_dia:5};
+      r.value = defs[m[1]] !== undefined ? defs[m[1]] : 5;
+    });
+    document.querySelectorAll('.chip.on, .chip.on-post').forEach(c => c.classList.remove('on','on-post'));
+    document.getElementById('tog-madrug').classList.remove('on');
+    document.getElementById('madrug-fields').style.display = 'none';
+    document.getElementById('tog-siesta').classList.remove('on');
+    document.getElementById('siesta-fields').style.display = 'none';
+    document.getElementById('no-siesta-fields').style.display = 'block';
+    document.getElementById('nota').value = '';
+    document.getElementById('live-score').textContent = '—';
+    document.getElementById('live-score').className = 'score-big';
+    document.getElementById('live-verdict').textContent = '—';
+    document.getElementById('live-sub').textContent = '';
+    flowIdx = 0;
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-0').classList.add('active');
+    renderStepInd();
+  }
+
+  // ── Delete ─────────────────────────────────────────────────
+  function deleteEntry(id) {
+    const entries = getEntries().filter(e => e.id !== id);
+    localStorage.setItem('carga-v3', JSON.stringify(entries));
+    renderHist(); renderPat();
+  }
+
+  // ── Historial ──────────────────────────────────────────────
+  function renderHist() {
+    const entries = getEntries();
+    const cont = document.getElementById('hist-cont');
+    if (!entries.length) {
+      cont.innerHTML = '<div class="empty-state">Aún no hay registros.<br>Empieza hoy.</div>';
+      return;
+    }
+    cont.innerHTML = entries.map(e => {
+      const v = getVerdict(e.score);
+      const allTipos = [...(e.tipos1||[]), ...(e.tipos2||[])].filter((x,i,a)=>a.indexOf(x)===i);
+      const manTotal = (e.man_ida1||0) + (e.man_entre||0) + (e.man_ida2||0);
+      const cenaTxt = `${String(e.cena_h).padStart(2,'0')}:${String(e.cena_m).padStart(2,'0')}`;
+      const intervH = Math.floor((e.cena_intervalo||0)/60);
+      const intervM = (e.cena_intervalo||0) % 60;
+      const intervTxt = intervM > 0 ? `${intervH}h${intervM}m` : `${intervH}h`;
+
+      return `
+        <div class="entry-card">
+          <button class="del-btn" onclick="deleteEntry(${e.id})">×</button>
+          <div class="entry-top">
+            <div>
+              <div class="entry-date">${e.fecha} · ${(e.mode||'semana').toUpperCase()}</div>
+              <div class="entry-score ${v.cls}">${e.score}</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:2px">${v.label}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:10px;color:var(--muted)">E. final</div>
+              <div style="font-family:var(--serif);font-size:26px;color:var(--muted)">${e.ef_dia}/10</div>
+            </div>
+          </div>
+          <div class="entry-ctx">
+            <div class="eci">☕ <span>${e.cafe}</span></div>
+            <div class="eci">😴 <span>${e.sueno}h</span></div>
+            ${e.madrug ? `<div class="eci">🌙 <span>${e.madrug_min}min</span></div>` : ''}
+            ${e.siesta ? `<div class="eci">💤 <span>${e.siesta_min}min</span></div>` : ''}
+            ${manTotal > 0 ? `<div class="eci">🚗 <span>${manTotal}min</span></div>` : ''}
+            <div class="eci">🍽 <span>${cenaTxt} (${intervTxt})</span></div>
+          </div>
+          ${e.mode !== 'domingo' ? `
+          <div class="entry-blocks">
+            <div class="entry-block">
+              <div class="ebt">Bloque 1</div>
+              <div class="ebs">Ses <span>${e.ses1}</span></div>
+              <div class="ebs">E.inicial <span>${e.ei1}/10</span></div>
+              <div class="ebs">E.final <span>${e.ef1}/10</span></div>
+              <div class="ebs">Desgaste <span>${e.desB1 > 0 ? '−' : '+'}${Math.abs(e.desB1)}</span></div>
+              ${(e.tipos1||[]).length ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${e.tipos1.map(t=>`<span class="ec ec-a">${t}</span>`).join('')}</div>` : ''}
+            </div>
+            ${e.mode === 'semana' ? `
+            <div class="entry-block">
+              <div class="ebt">Bloque 2</div>
+              <div class="ebs">Ses <span>${e.ses2}</span></div>
+              <div class="ebs">E.inicial <span>${e.ei2}/10</span></div>
+              <div class="ebs">E.final <span>${e.ef2}/10</span></div>
+              <div class="ebs">Desgaste <span>${e.desB2 > 0 ? '−' : '+'}${Math.abs(e.desB2)}</span></div>
+              ${(e.tipos2||[]).length ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${e.tipos2.map(t=>`<span class="ec ec-a">${t}</span>`).join('')}</div>` : ''}
+            </div>` : '<div></div>'}
+          </div>` : ''}
+          <div class="eci" style="font-size:11px;margin-top:4px">Pesadez cena: <span>${e.pesadez}/10</span></div>
+          ${e.post.length ? `<div class="entry-chips">${e.post.map(t=>`<span class="ec ec-y">${t}</span>`).join('')}</div>` : ''}
+          ${e.nota ? `<div class="entry-note">${e.nota}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  // ── Patrones ───────────────────────────────────────────────
+  function renderPat() {
+    const all = getEntries();
+    const cont = document.getElementById('pat-cont');
+    if (all.length < 3) {
+      cont.innerHTML = '<div class="empty-state">Necesitas al menos 3 registros<br>para ver patrones.</div>';
+      return;
+    }
+
+    const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+    const fmt = (v, dec=1) => v !== null ? (+v).toFixed(dec) : '—';
+
+    const semana = all.filter(e => e.mode === 'semana');
+    const sabado = all.filter(e => e.mode === 'sabado');
+    const domingo = all.filter(e => e.mode === 'domingo');
+
+    // General
+    const avgScore = fmt(avg(all.map(e=>e.score)), 0);
+    const avgSueno = fmt(avg(all.map(e=>e.sueno)));
+    const avgCafe  = fmt(avg(all.map(e=>e.cafe)));
+    const pctMadrug = all.length ? ((all.filter(e=>e.madrug).length/all.length)*100).toFixed(0)+'%' : '—';
+    const avgMadrugMin = fmt(avg(all.filter(e=>e.madrug).map(e=>e.madrug_min)), 0);
+
+    // Desgaste
+    const avgDesB1 = fmt(avg(semana.concat(sabado).map(e=>e.desB1)));
+    const avgDesB2 = fmt(avg(semana.map(e=>e.desB2).filter(v=>v!==null)));
+
+    // Manejo
+    const manEntries = semana.concat(sabado);
+    const avgManTotal = fmt(avg(manEntries.map(e=>(e.man_ida1||0)+(e.man_entre||0)+(e.man_ida2||0))), 0);
+    const avgManIda1 = fmt(avg(manEntries.map(e=>e.man_ida1||0)), 0);
+    const avgManEntre = fmt(avg(semana.map(e=>e.man_entre||0)), 0);
+    const avgManIda2 = fmt(avg(semana.map(e=>e.man_ida2||0)), 0);
+
+    // Siesta
+    const siestaE = semana.filter(e=>e.siesta && e.ef1 !== undefined && e.ei2 !== undefined);
+    const avgSiestaRecup = siestaE.length ? fmt(avg(siestaE.map(e=>e.ei2-e.ef1))) : null;
+    const pctSiesta = semana.length ? ((semana.filter(e=>e.siesta).length/semana.length)*100).toFixed(0)+'%' : '—';
+
+    // Cena
+    const avgIntervalo = fmt(avg(all.map(e=>e.cena_intervalo||0).filter(v=>v>0)), 0);
+    const avgPesadez = fmt(avg(all.map(e=>e.pesadez)));
+
+    // Correlación pesadez → sueño
+    const altaPesadez = all.filter(e=>e.pesadez >= 6);
+    const bajaPesadez = all.filter(e=>e.pesadez < 6);
+    const suenoPesadezAlta = fmt(avg(altaPesadez.map(e=>e.sueno)));
+    const suenoPesadezBaja = fmt(avg(bajaPesadez.map(e=>e.sueno)));
+
+    // Inter-día: recuperación de un día al siguiente
+    const interday = [];
+    for (let i = 0; i < all.length - 1; i++) {
+      const hoy = all[i];
+      const ayer = all[i+1];
+      interday.push({
+        recuperacion: hoy.ei1 - ayer.ef_dia,
+        scoreAyer: ayer.score,
+        postAyer: ayer.post || [],
+        scrollAyer: (ayer.post||[]).includes('scroll')
+      });
+    }
+
+    const avgRecup = fmt(avg(interday.map(e=>e.recuperacion)));
+    const scrollRecup = fmt(avg(interday.filter(e=>e.scrollAyer).map(e=>e.recuperacion)));
+    const noScrollRecup = fmt(avg(interday.filter(e=>!e.scrollAyer).map(e=>e.recuperacion)));
+
+    // Alta carga → siguiente día
+    const trasCargaAlta = interday.filter(e=>e.scoreAyer > 70);
+    const trasCargaBaja = interday.filter(e=>e.scoreAyer <= 70);
+    const ei1TrasCargaAlta = fmt(avg(trasCargaAlta.map(e=>e.recuperacion)));
+    const ei1TrasCargaBaja = fmt(avg(trasCargaBaja.map(e=>e.recuperacion)));
+
+    // Scroll vs no scroll
+    const scrollE = all.filter(e=>e.post&&e.post.includes('scroll'));
+    const noScrollE = all.filter(e=>e.post&&!e.post.includes('scroll'));
+    const scrollAvgScore = fmt(avg(scrollE.map(e=>e.score)), 0);
+    const noScrollAvgScore = fmt(avg(noScrollE.map(e=>e.score)), 0);
+
+    // Tipos frecuentes
+    const tipoCounts = {};
+    all.forEach(e=>[...(e.tipos1||[]),...(e.tipos2||[])].forEach(t=>tipoCounts[t]=(tipoCounts[t]||0)+1));
+    const topTipos = Object.entries(tipoCounts).sort((a,b)=>b[1]-a[1]).slice(0,3);
+
+    // Post frecuente
+    const postCounts = {};
+    all.forEach(e=>(e.post||[]).forEach(t=>postCounts[t]=(postCounts[t]||0)+1));
+    const topPost = Object.entries(postCounts).sort((a,b)=>b[1]-a[1])[0];
+
+    cont.innerHTML = `
+      <div class="pattern-card">
+        <h3>Promedios generales</h3>
+        <div class="prow"><span>Carga promedio</span><span class="pval">${avgScore}/100</span></div>
+        <div class="prow"><span>Sueño promedio</span><span class="pval ${+avgSueno<6?'cr':+avgSueno<7?'cy':'cg'}">${avgSueno}h</span></div>
+        <div class="prow"><span>Café promedio</span><span class="pval">${avgCafe} tazas</span></div>
+        <div class="prow"><span>Noches con madrugada</span><span class="pval">${pctMadrug}</span></div>
+        ${avgMadrugMin !== '—' ? `<div class="prow"><span>Tiempo para volver a dormir</span><span class="pval">${avgMadrugMin} min</span></div>` : ''}
+        <div class="prow"><span>Días con siesta</span><span class="pval">${pctSiesta}</span></div>
+      </div>
+
+      <div class="pattern-card">
+        <h3>Desgaste por bloque</h3>
+        <div class="prow"><span>Desgaste promedio B1</span><span class="pval">${avgDesB1} pts</span></div>
+        ${avgDesB2 !== '—' ? `<div class="prow"><span>Desgaste promedio B2</span><span class="pval ${+avgDesB2 > +avgDesB1 ? 'cy' : ''}">${avgDesB2} pts</span></div>` : ''}
+        ${avgSiestaRecup ? `<div class="prow"><span>Recuperación promedio siesta</span><span class="pval ${+avgSiestaRecup > 0 ? 'cg' : 'cy'}">${+avgSiestaRecup > 0 ? '+' : ''}${avgSiestaRecup} pts</span></div>` : ''}
+        ${topTipos.length ? topTipos.map(([t,n])=>`<div class="prow"><span>Caso frecuente: ${t}</span><span class="pval">${n}x</span></div>`).join('') : ''}
+      </div>
+
+      <div class="pattern-card">
+        <h3>Manejo acumulado</h3>
+        <div class="prow"><span>Total promedio/día</span><span class="pval">${avgManTotal} min</span></div>
+        <div class="prow"><span>Trayecto ida B1</span><span class="pval">${avgManIda1} min</span></div>
+        ${semana.length ? `<div class="prow"><span>Trayecto entre bloques</span><span class="pval">${avgManEntre} min</span></div>
+        <div class="prow"><span>Trayecto ida B2</span><span class="pval">${avgManIda2} min</span></div>` : ''}
+      </div>
+
+      <div class="pattern-card">
+        <h3>Cena y sueño</h3>
+        <div class="prow"><span>Intervalo cena → despertar</span><span class="pval">${avgIntervalo} min promedio</span></div>
+        <div class="prow"><span>Pesadez promedio post-cena</span><span class="pval">${avgPesadez}/10</span></div>
+        ${altaPesadez.length && bajaPesadez.length ? `
+        <div class="prow"><span>Sueño con pesadez alta (≥6)</span><span class="pval ${+suenoPesadezAlta < +suenoPesadezBaja ? 'cy' : ''}">${suenoPesadezAlta}h</span></div>
+        <div class="prow"><span>Sueño con pesadez baja (&lt;6)</span><span class="pval cg">${suenoPesadezBaja}h</span></div>` : ''}
+      </div>
+
+      ${interday.length >= 2 ? `
+      <div class="pattern-card">
+        <h3>Recuperación entre días</h3>
+        <div class="prow"><span>Recuperación promedio</span><span class="pval ${+avgRecup >= 0 ? 'cg' : 'cr'}">${+avgRecup > 0 ? '+' : ''}${avgRecup} pts energía</span></div>
+        ${trasCargaAlta.length ? `<div class="prow"><span>Recuperación tras carga alta</span><span class="pval ${+ei1TrasCargaAlta < 0 ? 'cr' : 'cy'}">${+ei1TrasCargaAlta > 0 ? '+' : ''}${ei1TrasCargaAlta} pts</span></div>` : ''}
+        ${trasCargaBaja.length ? `<div class="prow"><span>Recuperación tras carga baja</span><span class="pval cg">${+ei1TrasCargaBaja > 0 ? '+' : ''}${ei1TrasCargaBaja} pts</span></div>` : ''}
+        ${scrollRecup !== '—' ? `<div class="prow"><span>Recuperación días con scroll</span><span class="pval cy">${+scrollRecup > 0 ? '+' : ''}${scrollRecup} pts</span></div>` : ''}
+        ${noScrollRecup !== '—' ? `<div class="prow"><span>Recuperación días sin scroll</span><span class="pval cg">${+noScrollRecup > 0 ? '+' : ''}${noScrollRecup} pts</span></div>` : ''}
+      </div>` : ''}
+
+      <div class="pattern-card">
+        <h3>Actividad post-sesión</h3>
+        <div class="prow"><span>Carga promedio días con scroll</span><span class="pval cy">${scrollAvgScore}</span></div>
+        <div class="prow"><span>Carga promedio días sin scroll</span><span class="pval cg">${noScrollAvgScore}</span></div>
+        <div class="prow"><span>Días con scroll</span><span class="pval">${scrollE.length} de ${all.length}</span></div>
+        ${topPost ? `<div class="prow"><span>Actividad más frecuente</span><span class="pval">${topPost[0]}</span></div>` : ''}
+      </div>
+    `;
+  }
+
+  // ── Tab navigation ─────────────────────────────────────────
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', ['registro','historial','patrones'][i] === name);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'historial') renderHist();
+    if (name === 'patrones') renderPat();
+  }
+
+  // ── Init ───────────────────────────────────────────────────
+  renderStepInd();
+  updateCenaIntervalo();
+  restoreDraft();
+  // Autosave nota on input
+  const notaEl = document.getElementById('nota');
+  if (notaEl) notaEl.addEventListener('input', () => autosave());
+</script>
+</body>
+</html>
